@@ -3,7 +3,7 @@ This is the Web-Version of a project I completed together with a small group for
 
 The aim of this web-version is to supply an easy to access, free and intuitive simulator of Hydrogen Orbitals. 
 
-![Hydrogen Orbital Visualizer](assets/Screenshot 2026-12-10 204334.png)
+![Hydrogen Orbital Visualizer](assets/Screenshot%202026-12-10%20204334.png)
 
 ## Motivation
 
