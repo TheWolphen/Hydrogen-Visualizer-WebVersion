@@ -175,7 +175,7 @@ In atomic units, this simplifies to
 ```math
 \mathbf{j}
 =
-\operatorname{Im}
+\mathrm{Im}
 \left(
 \Psi^*\nabla\Psi
 \right).
