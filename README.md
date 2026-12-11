@@ -235,5 +235,3 @@ We get:
 ```
 
 Because of these properties, we can calculate the particle positions directly from elapsed simulation time - which saved a lot of rendering and GPU resources. One thing worth noting is that the atomic unit for time is excruciatingly small, so we added a multiplier to make it more pedagogical (and understandable).
-
-### Physical Interpretation and Limitations
