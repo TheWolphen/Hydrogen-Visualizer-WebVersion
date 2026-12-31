@@ -1,0 +1,1271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hydrogen Visualizer</title>
+<style>
+:root{color-scheme:dark;--edge:#262a35;--line:#303644;--ink:#f3f5fd;--dim:#a0a8bb;--accent:#adbaff;--active:#252d4a;--panel:#11131b;--control:#191c27;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;font:14px/1.4 Inter,'Segoe UI',Arial,sans-serif;color:var(--ink);background:#080a11}
+*{box-sizing:border-box}body{margin:0}button,input,select{color:inherit;font:inherit;outline-offset:3px;accent-color:var(--accent)}
+button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:8px;background:transparent;white-space:nowrap;font-weight:500;padding:0;transition:background .15s,color .15s}
+button:hover,select:hover{background:#212533;color:white}button:active{filter:brightness(1.18)}button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent)}[hidden]{display:none!important}svg{display:block;flex-shrink:0;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header,main,aside,section,.row,.tools,.brand,.segment,.subhead,footer,.line,.range-head,.cliprow,.nums{display:flex;align-items:center}
+header{height:68px;background:#10121a;border-bottom:1px solid var(--edge);justify-content:space-between;padding:0 26px}
+.brand{gap:11px;font-size:20px;letter-spacing:-.6px;font-weight:600}.brand svg{width:34px;height:34px;color:var(--accent);stroke-width:1.35}.brand em{font-style:normal;font-weight:400;color:#c5cada}.tools{gap:12px}.standard{height:36px;padding:0 13px;color:#d6dbea;font-size:13px}.outline{background:#191c27;border-color:#343949}
+main{height:calc(100dvh - 68px);min-height:560px;align-items:stretch}
+aside{width:clamp(328px,26vw,382px);background:var(--panel);border-left:1px solid var(--edge);align-items:stretch;flex-direction:column;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#353a4b transparent;padding:0 24px}
+section{flex-direction:column;align-items:stretch;gap:19px;padding:24px 0}section+section{border-top:1px solid var(--edge)}
+h2{font-size:16px;display:flex;align-items:center;gap:10px;letter-spacing:-.2px;font-weight:600;margin:0}h2 svg{color:var(--accent);width:19px;height:19px}
+.line,.range-head{justify-content:space-between;gap:10px}.segment{background:#0b0d14;padding:4px;border-radius:10px;border:1px solid var(--edge);gap:3px}
+.segment button{height:33px;font-size:13px;flex:1;color:var(--dim);border-radius:6px}.segment button:hover{color:white}.segment button[aria-pressed=true]{color:#f8f9ff;background:#2b3040;border-color:#3b4153;box-shadow:0 1px 3px #0004}
+#mode button[aria-pressed=true],#colour button[aria-pressed=true]{background:var(--active);color:#c5ceff;border-color:#3d4871}
+.subhead{color:#b6bdd0;font-size:13px;gap:7px;margin-bottom:9px;font-weight:500}.orbital-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.orbital-grid button{height:74px;flex-direction:column;gap:1px;background:#0b0e18;border:1px solid #2c303f;color:#c5cce1;font-size:13px;padding-bottom:5px;min-width:0}.orbital-grid button:hover{background:#1b2031}.orbital-grid button[aria-pressed=true]{background:#1b223d;border-color:#939fff;color:#d1d9ff}
+.orbital-grid canvas{width:100%;height:46px;max-width:58px;object-fit:contain}
+.nums{gap:8px}.nums label,.drop{position:relative;min-width:0;flex:1}.nums label i{position:absolute;left:11px;top:8px;pointer-events:none;color:var(--dim);font:italic 17px Georgia,serif}
+.nums label:after,.drop:after{content:'';position:absolute;right:13px;top:calc(50% - 4px);width:6px;height:6px;border-right:1.5px solid #a8aec0;border-bottom:1.5px solid #a8aec0;transform:rotate(45deg);pointer-events:none}
+select{appearance:none;background:var(--control);border:1px solid var(--line);border-radius:8px;width:100%;height:39px;padding:0 30px 0 11px;font-size:13px}.nums select{text-align:center;text-align-last:center;font:500 15px var(--mono);padding:0 18px 0 20px}
+#mix,#sliceOptions,#clipOptions,#cloudOptions{display:grid;gap:17px}.range-head{font-size:13px;color:#d5d9e5}.range-head output{font:13px var(--mono);color:#bfcbff;font-variant-numeric:tabular-nums}
+input[type=range]{display:block;appearance:none;width:100%;height:18px;margin:5px 0 0;background:transparent;cursor:pointer;--fraction:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,#9cafff var(--fraction),#333847 var(--fraction));border-radius:6px}
+input[type=range]::-moz-range-track{height:4px;background:linear-gradient(to right,#9cafff var(--fraction),#333847 var(--fraction));border-radius:6px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:#bdc8ff;box-shadow:0 1px 4px #07091088;margin-top:-5px}
+input[type=range]::-moz-range-thumb{border:0;width:14px;height:14px;border-radius:50%;background:#bdc8ff}
+.smalltext{font-size:12px;color:var(--dim);line-height:1.55}.swatch{width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,#5c3bda,#3670ff,#38e6ff,#feffd3)}.swatch.phase{background:conic-gradient(#ff6778,#ffdb54,#58f796,#53eaff,#6c6cff,#ff67ee,#ff6778)}
+.toggle{width:36px;height:20px;border-radius:18px;background:#373c4c;justify-content:flex-start;padding:0 3px;border:none;flex-shrink:0}.toggle:before{content:'';width:14px;height:14px;background:#c3c8d6;border-radius:50%;transition:transform .17s}
+.toggle[aria-pressed=true]{background:#99aaff}.toggle[aria-pressed=true]:before{transform:translateX(16px);background:#12162a}
+.cliprow{gap:10px}.cliprow label{width:37px;display:flex;gap:6px;align-items:center}.cliprow input{margin:0}.cliprow input[type=range]{flex:1;min-width:35px}.cliprow output{font:12px var(--mono);width:47px;text-align:right;color:var(--dim)}.flip{width:32px;height:29px;background:var(--control);border-color:var(--line)}
+.cliprow:has(:not(:checked):not(:disabled)[type=checkbox]) :is(input[type=range],output,button){opacity:.45}
+#stage{min-width:0;flex:1;display:flex;flex-direction:column;background:#050710;position:relative}
+#viewport{position:relative;flex:1;min-height:0;overflow:hidden;isolation:isolate}
+#picture{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}#picture:active{cursor:grabbing}
+#readout{position:absolute;top:25px;left:30px;pointer-events:none;text-shadow:0 1px 8px #050710}
+#name{margin:0 0 6px;font-size:32px;font-weight:500;letter-spacing:-1px;line-height:1.1}#name sub{font-size:60%;letter-spacing:0}#name sup{font-size:60%}
+#meta{color:#b2bbd2;font:13px/1.7 var(--mono)}.viewtools{position:absolute;top:23px;right:24px;display:flex;align-items:center;gap:9px}
+.square{width:36px;height:36px;background:#141823dc;border-color:#2b303e;color:#cbd2e3}.viewtools .segment{background:#10131eda;padding:3px}.viewtools .segment button{height:30px;padding:0 12px;font-size:12px}.viewtools svg{width:16px;height:16px}
+#legend{position:absolute;left:30px;bottom:26px;width:174px;text-shadow:0 1px 6px black;pointer-events:none}#legendTitle{color:#dbe1ef;font-size:12px;margin-bottom:9px;letter-spacing:.1px}.ramp{height:6px;border-radius:8px;background:linear-gradient(to right,#4d2cbb,#3856ea,#268dff,#2bdcf5,#93ffef,#fff9c7)}
+.ramp.phase{background:linear-gradient(to right,#4feaff,#6375ff,#e566ff,#ff5c9d,#ff6864,#ffce64,#7afb7c,#48ffb6,#4feaff)}
+#ticks{font-size:11px;color:#acb5c9;display:flex;justify-content:space-between;margin-top:5px}
+#axes{position:absolute;width:102px;height:102px;right:19px;bottom:10px;pointer-events:none}#hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;color:#aab2c8;text-shadow:0 1px 6px #000;white-space:nowrap;font-size:12px;pointer-events:none}#hint svg{width:15px}
+footer{border-top:1px solid var(--edge);height:73px;gap:16px;padding:0 26px;background:#0e1019}
+#play{border-radius:50%;background:#afbcff;color:#101321;width:38px;height:38px;flex-shrink:0}#play svg{fill:currentColor;stroke-width:1}#play:hover{background:#c8d2ff}
+#rewind{color:#b6bfd2;padding:4px}#clock{font:13px var(--mono);min-width:65px;color:#e0e5fa;white-space:nowrap}#time{margin:0;min-width:55px;flex:1}#speed{height:32px;min-width:69px;padding-left:10px;font-size:13px}footer .drop{flex:none}.divider{width:1px;height:24px;background:#2b3140}
+#rotate{font-size:13px;color:#bac3da;gap:8px;padding:7px}#rotate[aria-pressed=true]{color:#bdcaff;background:var(--active)}
+body.focus header,body.focus aside{display:none}body.focus main{height:100dvh;min-height:0}
+dialog{width:min(480px,93%);background:#151924;border:1px solid #394051;color:#dce1f1;padding:22px 26px;border-radius:16px;line-height:1.55;box-shadow:0 24px 100px #0008}dialog::backdrop{background:#01030bd9}dialog p{color:#b8c1d6;font-size:14px}dialog strong{color:white}dialog .line h2{font-size:20px}
+#probe{position:absolute;bottom:88px;left:30px;font:12px/1.5 var(--mono);color:#e0e6ff;background:#0c1021dd;padding:6px 10px;border-radius:6px;pointer-events:none}
+@media(max-height:805px) and (min-width:761px){header{height:58px}main{height:calc(100dvh - 58px)}section{gap:15px;padding:18px 0}#cloudOptions,#mix{gap:13px}footer{height:62px}.orbital-grid button{height:66px}.orbital-grid canvas{height:42px}}
+@media(max-width:1080px){aside{width:310px;padding:0 18px}#hint{display:none}footer{gap:10px;padding:0 16px}.viewtools{right:14px;gap:6px}.viewtools .segment button{padding:0 7px}#readout{left:20px}#name{font-size:26px}#meta{font-size:12px}#rotate span{display:none}#legend{left:20px}.nums label i{left:9px}.nums label:after{right:11px}}
+@media(max-width:760px){header{height:55px;padding:0 14px}.brand{font-size:17px;gap:7px}.brand svg{width:29px;height:29px}.tools{gap:4px}.standard{width:34px;padding:0;height:34px}.standard span{display:none}
+main{height:auto;min-height:0;display:block}#stage{height:clamp(365px,62svh,590px)}aside{width:auto;overflow:visible;border-left:none;border-top:1px solid var(--edge);padding:0 20px 32px}
+section{padding:18px 0;gap:15px}#readout{left:15px;top:16px}#name{font-size:24px}#meta{font-size:11px}#legend{width:132px;left:16px;bottom:15px}#legendTitle{font-size:11px;margin-bottom:5px}#axes{width:78px;height:78px;right:6px;bottom:2px}.viewtools{top:13px;right:12px}.viewtools .segment button{padding:0 8px;height:27px}.viewtools .segment button svg{display:none}.square{width:33px;height:33px}footer{height:53px;gap:8px;padding:0 13px}#play{width:32px;height:32px}#clock{font-size:12px;min-width:57px}#speed{min-width:61px;font-size:12px;height:30px;padding:0 20px 0 7px}footer .drop:after{right:9px}.divider{display:none}#rotate{padding:4px}.nums select{font-size:16px}body.focus #stage{height:100dvh}.nums label i{left:14px}.nums label:after{right:15px}#probe{bottom:70px;left:14px;font-size:10px}.orbital-grid canvas{height:48px}}
+@media(max-width:390px){footer{gap:5px;padding:0 8px}.viewtools .segment button{padding:0 5px;font-size:11px}.viewtools{gap:4px}#name{font-size:21px}#meta{font-size:10px}#rotate{padding:3px}.viewtools svg{width:15px}}
+@media(max-width:760px) and (min-height:600px){
+ body:not(.focus) #stage{position:sticky;top:0;z-index:3;height:clamp(335px,54svh,510px);box-shadow:0 5px 22px #04060e66}
+ aside{scroll-margin-top:54svh}
+}
+@media(max-width:340px){#name{font-size:17px}.viewtools{right:7px}.viewtools .segment button{padding:0 3px}.square{width:29px}.brand{font-size:16px}#readout{left:9px}}
+
+#accelerated{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#picture{user-select:none;-webkit-user-select:none}
+#paletteRow{font-size:13px;color:#d5d9e5;gap:12px}
+#paletteRow .drop{max-width:211px}
+#palette{height:35px;font-size:12px;padding-left:38px;color:#edf1ff}
+#swatch{position:absolute;top:9px;left:11px;width:17px;height:17px;border-radius:50%;background:linear-gradient(135deg,#4d2cbb,#268dff,#93ffef,#fff9c7);pointer-events:none;box-shadow:0 0 0 1px #ffffff25}
+#bloomMode{gap:2px;padding:3px;margin-top:8px}#bloomMode button{height:28px;font-size:12px}
+#bloomMode button[aria-pressed=true]{color:#ced6ff;background:var(--active);border-color:#3d4871}
+#building,#preview{position:absolute;left:50%;transform:translateX(-50%);top:81px;color:#ccd6ff;font-size:12px;line-height:26px;background:#11172ceb;border:1px solid #303959;padding:0 11px;border-radius:16px;white-space:nowrap;pointer-events:none}
+#capture:disabled{cursor:wait;opacity:.55}
+#gradient.red{box-shadow:0 0 0 1px #ffffff26}
+#legendTitle,#ticks,#readout{filter:drop-shadow(0 1px 3px #020309)}
+@media(min-width:761px){#cloudOptions{gap:13px}aside section{padding:19px 0;gap:15px}}
+@media(min-width:761px) and (max-height:795px){aside section{padding:14px 0;gap:12px}#cloudOptions{gap:10px}.subhead{margin-bottom:6px}#bloomMode{margin-top:5px}}
+@media(max-width:760px){#building,#preview{top:68px}#paletteRow .drop{max-width:226px}}
+#components{margin-top:11px;padding:3px}
+#components button{font-size:12px;height:28px}
+#numbers .qrow{display:flex;gap:9px;align-items:center}
+.qrow+.qrow{margin-top:8px}
+.qrow .nums{flex:1;min-width:0}
+.letter{display:inline-flex;align-items:center;justify-content:center;width:18px;color:#bbc6ff;font:14px var(--mono)}
+#numbers.multi select{height:34px;font-size:14px}
+#numbers.multi .nums label i{top:6px;left:9px}
+#numbers.multi .nums label:after{right:10px}
+#mix{gap:9px}
+#mix .line{font-size:13px;color:#e0e5f4}
+#even{font-size:12px;color:var(--accent);padding:4px 6px;border-radius:5px}
+#weights{display:grid;gap:8px}
+.mixGrid{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,1fr);align-items:center;column-gap:10px;font-size:12px;color:#aeb8cf}
+.mixGrid>label{display:flex;align-items:center;gap:5px;min-width:0}
+.mixGrid output{font:12px var(--mono);color:#c4cdff;width:45px;flex-shrink:0;text-align:right}
+.mixGrid label:last-child output{width:39px}
+.mixGrid input[type=range]{margin:0;flex:1;min-width:0;height:23px}
+.mixGrid .anchor{font-size:12px;color:#979fb6;text-align:right}
+#name.long{font-size:26px}
+#name .term{display:inline-block;white-space:nowrap}
+#building,#preview{top:auto;bottom:66px}
+@media(max-width:980px){#name.long{font-size:21px}#name.long .second{display:block}#numbers.multi .nums{gap:6px}#numbers.multi .nums label:after{right:8px}#numbers.multi .nums label i{left:8px}.mixGrid{column-gap:8px}}
+@media(max-width:550px){#name.long{font-size:18px}#name.long sub{font-size:64%}#readout{top:13px}#readout:has(.long) #meta{font-size:10px}}
+@media(max-width:350px){#name.long{font-size:15px}#numbers.multi .nums select{font-size:13px;padding:0 14px 0 17px}.mixGrid{column-gap:5px}#mix .line{gap:3px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><g transform="translate(18 18) rotate(35)"><ellipse rx="7" ry="17"/><ellipse rx="7" ry="17" transform="rotate(60)"/><ellipse rx="7" ry="17" transform="rotate(120)"/><circle r="2.3" fill="currentColor"/></g></svg><span>Hydrogen <em>Visualizer</em></span></div>
+ <div class="tools"><button id="help" class="standard" aria-label="Open guide" title="Guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-1.2.7-1.5 1.2-1.5 2M12 17v.2"/></svg><span>Guide</span></button>
+ <button class="standard outline" id="capture" title="Save image" aria-label="Save image as PNG"><svg viewBox="0 0 24 24"><path d="M3 6.5h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg><span>Save image</span></button></div>
+</header>
+<main>
+ <div id="stage">
+  <div id="viewport">
+   <canvas id="picture" tabindex="0" aria-label="Hydrogen probability cloud. Drag to orbit, scroll to zoom. Arrow keys rotate, plus and minus zoom."></canvas>
+   <canvas id="accelerated" hidden aria-hidden="true"></canvas>
+   <div id="building" hidden role="status"></div><div id="preview" hidden>Orbit preview</div>
+   <div id="readout"><h1 id="name"></h1><div id="meta"></div></div>
+   <div class="viewtools">
+    <div class="segment" id="view">
+     <button aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>3D cloud</button>
+     <button aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 12 10-5 10 5-10 5zM2 16l10 5 10-5M2 8l10-5 10 5"/></svg>2D slice</button>
+    </div>
+    <button id="home" class="square" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 24 24"><path d="M3.5 10a8.6 8.6 0 1 1 2.3 8M3.5 4v6h6"/></svg></button>
+    <button id="expand" class="square" title="Focus view" aria-label="Toggle focus view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M8 21H3v-5m13 5h5v-5"/></svg></button>
+   </div>
+   <div id="legend"><div id="legendTitle">Probability density |ψ|²</div><div class="ramp" id="gradient"></div><div id="ticks"><span>Low</span><span>High</span></div></div>
+   <div id="hint"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg><span id="hintText">Drag to orbit · Shift-drag to pan</span></div>
+   <canvas id="axes" width="230" height="230" aria-label="Axis orientation"></canvas><div id="probe" hidden></div>
+  </div>
+  <footer>
+    <button id="play" title="Play" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M6 4.5v15a1 1 0 0 0 1.5.87l12-7.5a1 1 0 0 0 0-1.74l-12-7.5A1 1 0 0 0 6 4.5Z"/></svg></button>
+    <button id="rewind" title="Return to time zero" aria-label="Return to time zero"><svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg></button>
+    <span id="clock">0.000 fs</span><input id="time" type="range" min="0" max="10000" value="0" aria-label="Simulation time">
+    <label class="drop"><select id="speed" aria-label="Playback speed"><option value=".1">0.1×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option></select></label>
+    <div class="divider"></div><button id="rotate" aria-pressed="false" title="Auto-rotate" aria-label="Auto-rotate camera"><svg viewBox="0 0 24 24"><path d="M5 8c-2 1-3 2.5-3 4 0 3 4.5 5 10 5s10-2 10-5-4.5-5-10-5H9m3-3L9 7l3 3"/></svg><span>Auto-rotate</span></button>
+  </footer>
+ </div>
+ <aside aria-label="Simulation controls">
+  <section>
+   <h2><svg viewBox="0 0 24 24"><path d="M1 12h3c2 0 2-8 4-8s2 16 4 16 2-16 4-16 2 8 4 8h3"/></svg>Quantum state</h2>
+   <div id="mode" class="segment"><button aria-pressed="true">Single state</button><button aria-pressed="false">Superposition</button></div>
+   <div id="quick"><div class="subhead">Orbital presets</div><div class="orbital-grid" id="presets"></div></div>
+   <div id="pairQuick" hidden>
+    <label class="subhead" for="examples">Superposition presets</label>
+    <div class="drop"><select id="examples">
+     <option value="0">Oscillation · 1s + 2p₀</option>
+     <option value="1">Rotating lobes · 2p₊₁ + 3d₋₁</option>
+     <option value="2">Four lobes · 3d₋₂ + 3d₊₂</option>
+     <option value="3">Six lobes · 4f₋₃ + 4f₊₃</option>
+     <option value="4">Three states · 2p + 3d + 4f</option>
+     <option value="5">Four states · 3p + 3d + 4d + 4f</option>
+     <option value="-1" disabled>Custom superposition</option>
+    </select></div>
+    <div class="segment" id="components" role="group" aria-label="Number of superposed states">
+     <button aria-pressed="true">2 states</button><button aria-pressed="false">3 states</button><button aria-pressed="false">4 states</button>
+    </div>
+   </div>
+   <div id="numbers">
+    <div class="subhead" id="labelA">Quantum numbers</div>
+    <div class="qrow"><span class="letter" hidden>A</span><div id="a" class="nums"></div></div>
+    <div class="qrow" hidden><span class="letter">B</span><div id="b" class="nums"></div></div>
+    <div class="qrow" hidden><span class="letter">C</span><div id="c" class="nums"></div></div>
+    <div class="qrow" hidden><span class="letter">D</span><div id="d" class="nums"></div></div>
+   </div>
+   <div id="mix" hidden>
+    <div class="line"><span>State weights &amp; phases</span><button id="even" title="Give each state equal probability">Equal weights</button></div>
+    <div class="mixGrid"><span></span><span>Probability</span><span>Phase vs A</span></div>
+    <div id="weights"></div>
+    <div id="beat" class="smalltext"></div>
+   </div>
+  </section>
+  <section>
+   <h2><svg viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Appearance</h2>
+   <div><div class="subhead">Colour by</div><div class="segment" id="colour"><button aria-pressed="true"><i class="swatch"></i>Density</button><button aria-pressed="false"><i class="swatch phase"></i>Phase</button></div></div>
+   <div class="line" id="paletteRow"><label for="palette">Palette</label><div class="drop"><select id="palette" aria-label="Density palette, low to high">
+     <option value="0">Blue → cyan</option><option value="2">Fire · black to white</option><option value="3">Fire · white to black</option>
+    </select><i id="swatch"></i></div></div>
+   <div id="cloudOptions">
+    <div><label for="count" class="range-head">Particles<output id="total"></output></label><input type="range" id="count" min="10000" max="1000000" step="5000" value="125000"></div>
+    <div><label for="bloom" class="range-head">Bloom<output id="light"></output></label><input type="range" id="bloom" min="0" max="100" value="55">
+     <div class="segment" id="bloomMode" role="group" aria-label="Bloom distribution">
+      <button aria-pressed="true" title="Original glow around the cloud">Classic</button>
+      <button aria-pressed="false" title="Boost faint particles and reduce the glow of bright ones">Lift shadows</button>
+     </div>
+    </div>
+   </div>
+   <div id="sliceOptions" hidden>
+    <div><div class="subhead">Cross-section plane</div><div class="segment" id="plane"><button>XY</button><button aria-pressed="true">XZ</button><button>YZ</button></div></div>
+    <div><label for="offset" class="range-head">Slice offset<output id="position"></output></label><input type="range" id="offset" min="-100" max="100" value="0"></div>
+    <div class="smalltext">Point at the slice to measure local density and phase. Dark bands mark low density. A completely dark plane may lie on a node. The reversed red scale also maps the highest densities to black.</div>
+   </div>
+  </section>
+  <section id="cutSection">
+   <div class="line"><h2><svg viewBox="0 0 24 24"><path d="m3 15 9 5 9-5-9-5zM3 10V7l9-5 9 5v3M12 2v5M3 19l9 4 9-4"/></svg>Clipping</h2><button id="cut" class="toggle" aria-pressed="false" aria-label="Enable clipping"></button></div>
+   <div id="clipOptions" hidden>
+    <div class="segment" id="cutMode"><button aria-pressed="true">Planes</button><button aria-pressed="false">Octant</button></div>
+    <div class="smalltext" id="cutHelp">Hide the selected side of each plane. Use ± to reverse the cut.</div>
+    <div id="cuts" style="display:grid;gap:12px"></div>
+   </div>
+  </section>
+ </aside>
+</main>
+<dialog id="guide">
+ <div class="line"><h2>Exploring hydrogen</h2><button class="square" id="close" aria-label="Close guide">✕</button></div>
+ <p><strong>Rotate and zoom.</strong> Drag with the left or middle mouse button to orbit freely. Drag near the rim to roll, or use Alt-drag. Shift-drag pans. Scroll or Ctrl-drag to zoom. On touchscreens, use two fingers to pinch, pan or twist.</p>
+ <p><strong>Line up a view.</strong> Press 1 for front, 3 for right or 7 for top. Arrow keys orbit, Q and E roll, and + and − zoom. Home resets the camera. Esc leaves focus view.</p>
+ <p><strong>Adjust visibility.</strong> The palette lists colours from low to high density. Both Fire palettes blend smoothly through white, yellow, orange, red and black. Classic bloom spreads light from all points. Lift shadows gives dim regions more glow and protects highlights. Both use the Bloom slider.</p>
+ <p><strong>Large clouds.</strong> Release the particle slider to sample up to one million points. The preview updates when sampling finishes. On slower systems the software renderer uses fewer points while you drag or zoom, then redraws the full cloud. Image export uses full detail.</p>
+ <p><strong>Read the cloud.</strong> Each point samples a possible electron position. Density colour shows local |ψ|² on a compressed scale. The colour scale adapts to the selected orbitals. In a mix of very different sizes the viewer compresses the density range to keep the outer cloud visible. For the exact local density, point at the 2D slice. Overlapping points add light. Phase colour follows arg ψ around the complex circle.</p>
+ <p><strong>Choose a state.</strong> Choose two, three or four distinct orbitals for a superposition. Choosing an orbital already in use swaps the two selections. The principal number n sets energy. The angular momentum number ℓ sets the orbital family and m gives the z component in units of ℏ. The selectors keep 0 ≤ ℓ &lt; n and −ℓ ≤ m ≤ ℓ.</p>
+ <p><strong>Try interference.</strong> In Superposition, choose a preset or use the buttons to change the number of states. Drag any probability slider to redistribute the remaining weight proportionally. Equal weights gives every state the same share. Displayed percentages are rounded.</p>
+ <p><strong>Set the phases.</strong> Each orbital contributes a complex amplitude with magnitude equal to the square root of its probability weight. Set the initial phases relative to A, then press Play. Interference comes from adding amplitudes before squaring their magnitude.</p>
+ <p><strong>Follow time.</strong> At 1×, a sweep takes eight seconds. The timeline covers one beat between the most widely spaced energies. With three or more energies, other beats can continue across sweeps. Drag the timeline to return to the first sweep. Equal energies give one global phase cycle and stationary density.</p>
+ <p><strong>Follow probability flow.</strong> For one orbital the samples circulate according to probability current, vanishing for m = 0. For superpositions, points appear or disappear according to interference. Points are samples, not electron trajectories.</p>
+ <p><strong>Look inside.</strong> Clipping hides parts of the 3D cloud. Plane positions are in Bohr radii. The + sign hides the positive side and − hides the negative side. A 2D slice evaluates the full wavefunction directly in the selected plane. Lengths are in Bohr radii a₀. Phase is undefined at a node.</p>
+ <p class="smalltext">Nonrelativistic, field-free hydrogen with a fixed proton and no spin. Energies are relative to ionisation. A superposition displays the mean energy.</p>
+</dialog>
+<script>
+'use strict';
+// Physics in atomic units. Signed real radial and polar factors retain all nodes.
+const PI=Math.PI, TAU=2*PI, FS=0.02418884327, EV=27.211386246;
+const $=id=>document.getElementById(id), clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+const factorial=n=>n<2?1:n*factorial(n-1);
+function laguerre(k,a,x){
+ let p=1, q=1+a-x;
+ for(let i=2;i<=k;i++){let r=((2*i-1+a-x)*q-(i-1+a)*p)/i;p=q;q=r}
+ return k?q:1;
+}
+function legendre(l,m,x){
+ let p=1,s=Math.sqrt(Math.max(0,1-x*x));
+ for(let i=1;i<=m;i++)p*=-(2*i-1)*s;
+ if(l===m)return p;
+ let q=x*(2*m+1)*p;
+ for(let j=m+2;j<=l;j++){let r=((2*j-1)*x*q-(j+m-1)*p)/(j-m);p=q;q=r}
+ return q;
+}
+// Invert monotone trapezoidal CDFs for r and cos(theta).
+function inversePDF(start,end,pdf){
+ const n=8192,c=new Float64Array(n+1),h=(end-start)/n;
+ let last=pdf(start);
+ for(let i=1;i<=n;i++){const v=pdf(start+h*i);c[i]=c[i-1]+v+last;last=v}
+ return f=>{
+  let lo=0,hi=n,target=c[n]*f;
+  while(hi-lo>1){let m=(hi+lo)>>1;if(c[m]<target)lo=m;else hi=m}
+  return start+h*(lo+(target-c[lo])/(c[hi]-c[lo]||1));
+ }
+}
+class Orbital{
+ constructor([n,l,m]){
+  this.n=n;this.l=l;this.m=m;this.energy=-.5/(n*n);
+  const k=Math.abs(m), rn=Math.sqrt((2/n)**3*factorial(n-l-1)/(2*n*factorial(n+l)));
+  const yn=Math.sqrt((2*l+1)/(4*PI)*factorial(l-k)/factorial(l+k))*(m<0&&k%2?-1:1);
+  this.radial=r=>{let x=2*r/n;return rn*Math.exp(-x/2)*x**l*laguerre(n-l-1,2*l+1,x)};
+  this.polar=u=>yn*legendre(l,k,u);
+  this.radius=inversePDF(0,3*n*n+22*n,r=>(r*this.radial(r))**2);
+  this.cosine=inversePDF(-1,1,u=>this.polar(u)**2);
+  this.extent=this.radius(.94);
+ }
+ amplitude(r,u){return this.radial(r)*this.polar(u)}
+}
+// Sample q = sum |ψᵢ|² / K. For normalized coefficients, Cauchy-Schwarz
+// gives |sum cᵢψᵢ|² ≤ Kq. Reuse candidates across phase and weight changes.
+class ParticleCloud {
+ constructor(states,count,seed=123457,defer=false){
+  this.states=states;this.a=states[0];this.b=states[1];this.multi=states.length>2;
+  this.count=count;this.capacity=count;
+  this.extent=Math.max(...states.map(s=>s.extent));
+  this.seed=seed;
+  const K=states.length;
+  this.size=K===1?count:Math.ceil(K*(1.02*count+8*Math.sqrt(count)+128));
+  this.xyz=new Float32Array(this.size*3);
+  this.basis=new Float32Array(this.size*(2*K+1));
+  this.scratch=[];
+  if(!defer)this.generate(0,this.size);
+ }
+ generate(start,end){
+  const {a,b,xyz,basis,scratch,states}=this,K=states.length;
+  let seed=this.seed;
+  const random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed+.5)/4294967296};
+  for(let i=start,j=3*start,k=(2*K+1)*start;i<end;i++){
+   const o=b?states[Math.floor(random()*K)]:a;
+   const r=o.radius(random()),u=o.cosine(random()),f=TAU*random(),rho=r*Math.sqrt(1-u*u);
+   xyz[j++]=rho*Math.cos(f);xyz[j++]=rho*Math.sin(f);xyz[j++]=r*u;
+   let norm=0;
+   if(b){
+    for(let h=0;h<K;h++){
+     const s=states[h],v=s.amplitude(r,u),angle=s.m*f;
+     basis[k++]=v*Math.cos(angle);basis[k++]=v*Math.sin(angle);
+     norm+=v*v;
+    }
+    basis[k++]=random()*norm;
+   }else{
+    const v=a.amplitude(r,u);
+    norm=v*v;
+    basis[k++]=norm;basis[k++]=a.m*f+(v<0?PI:0);
+    basis[k++]=rho>1e-8?a.m/(rho*rho):0;
+   }
+   if(i<6000)scratch.push(norm/K);
+  }
+  this.seed=seed;
+  if(end===this.size){
+   scratch.sort((x,y)=>x-y);this.ref=scratch[Math.floor(.975*scratch.length)]||1;
+   // Anchor the lower fifth of a mixed cloud on the ramp so compact
+   // orbitals cannot wash out diffuse ones. This only changes display.
+   const lo=scratch[Math.floor(.20*scratch.length)]/this.ref;
+   this.contrast=15;
+   if(b&&Math.log1p(lo*15)<.20*Math.log(16)){
+    let l=Math.log(15),r=Math.log(1e10);
+    for(let j=0;j<22;j++){
+     const mid=(l+r)/2,v=Math.exp(mid);
+     if(Math.log1p(lo*v)<.20*Math.log1p(v))l=mid;else r=mid;
+    }
+    this.contrast=Math.exp(r);
+   }
+   this.scratch=null;
+  }
+ }
+ select(c,n){
+  if(!this.b)return n;
+  // A common phase cannot alter the density or the accepted indices.
+  if(this.selected>=n&&this.last.every((x,i)=>i===3||x===c[i]))return n;
+  const [a,b,d,,e,f,g,h]=c, basis=this.basis;
+  let k=0;
+  if(!this.multi){
+   if(!this.indices)this.indices=new Uint32Array(this.capacity);
+   const indices=this.indices;
+   for(let i=0,j=0;i<this.size&&k<n;i++,j+=5){
+    const re=a*basis[j]+b*basis[j+2]-d*basis[j+3];
+    const im=a*basis[j+1]+b*basis[j+3]+d*basis[j+2];
+    indices[k]=i;k+=+(re*re+im*im>basis[j+4]);
+   }
+  }else{
+   // For K=3,4 upload only accepted positions and complex sums. This avoids
+   // duplicating the much larger candidate pool in video memory.
+   if(!this.packed){
+    this.packed=new Float32Array(this.capacity*3);
+    this.summed=new Float32Array(this.capacity*2);
+   }
+   const pos=this.packed,field=this.summed,xyz=this.xyz;
+   const four=this.states.length===4,stride=four?9:7;
+   for(let i=0,j=0;i<this.size&&k<n;i++,j+=stride){
+    let re=a*basis[j]+b*basis[j+2]-d*basis[j+3]+e*basis[j+4]-f*basis[j+5];
+    let im=a*basis[j+1]+b*basis[j+3]+d*basis[j+2]+e*basis[j+5]+f*basis[j+4];
+    if(four){
+     re+=g*basis[j+6]-h*basis[j+7];im+=g*basis[j+7]+h*basis[j+6];
+    }
+    if(re*re+im*im<=basis[j+stride-1])continue;
+    pos[3*k]=xyz[3*i];pos[3*k+1]=xyz[3*i+1];pos[3*k+2]=xyz[3*i+2];
+    field[2*k]=re;field[2*k+1]=im;k++;
+   }
+  }
+  this.last=c.slice();this.last[3]=0;
+  this.selected=k;this.revision=(this.revision||0)+1;
+  return k;
+ }
+}
+// The first four values are the real coefficient A, complex B, and the
+// common phase. The remaining four hold the complex coefficients C and D.
+function coefficients(states,probs,angles,t){
+ const c=[Math.sqrt(probs[0]),0,0,-states[0].energy*t,0,0,0,0];
+ for(let i=1;i<states.length;i++){
+  const j=i===1?1:i*2;
+  const phase=angles[i]*PI/180+(states[0].energy-states[i].energy)*t;
+  const magnitude=Math.sqrt(probs[i]);
+  c[j]=magnitude*Math.cos(phase);c[j+1]=magnitude*Math.sin(phase);
+ }
+ return c;
+}
+function fieldAt(x,y,z,states,c){
+ const r=Math.hypot(x,y,z),u=r?z/r:1,f=Math.atan2(y,x);
+ let re=0,im=0;
+ for(let i=0;i<states.length;i++){
+  const s=states[i],v=s.amplitude(r,u),ar=v*Math.cos(s.m*f),ai=v*Math.sin(s.m*f);
+  const k=i<2?i:2*i,cr=c[k],ci=i?c[k+1]:0;
+  re+=cr*ar-ci*ai;im+=cr*ai+ci*ar;
+ }
+ return [re*re+im*im,Math.atan2(im,re)+c[3]]
+}
+// A monotone cubic Hermite curve keeps both the colour and its slope
+// continuous through the red, orange, gold and warm-white transitions.
+function thermalRamp(){
+ const stops=[[0,0,0],[54,0,3],[124,2,2],[193,9,0],[239,36,0],[255,83,0],
+              [255,136,0],[255,186,10],[255,221,38],[255,243,103],[255,252,186],[255,255,255]];
+ const slopes=stops.map((rgb,i)=>rgb.map((x,ch)=>{
+  if(!i)return stops[1][ch]-x;
+  if(i===stops.length-1)return x-stops[i-1][ch];
+  const a=x-stops[i-1][ch],b=stops[i+1][ch]-x;
+  return a*b>0?2*a*b/(a+b):0;
+ }));
+ return Array.from({length:1024},(_,i)=>{
+  const q=i*(stops.length-1)/1023,k=Math.min(stops.length-2,Math.floor(q));
+  const t=q-k,l=1-t;
+  return stops[k].map((x,ch)=>x*(1+2*t)*l*l+slopes[k][ch]*t*l*l+
+            stops[k+1][ch]*(1+2*l)*t*t-slopes[k+1][ch]*l*t*t);
+ });
+}
+const ember=thermalRamp();
+const ramps=[[[60,29,168],[52,70,238],[30,137,255],[29,215,255],[106,255,233],[255,249,200]],
+ [[79,234,255],[99,117,255],[229,102,255],[255,92,157],[255,104,100],[255,206,100],[122,251,124],[72,255,182],[79,234,255]],ember,ember.slice().reverse()];
+function ramp(stops,t){
+ const q=t*(stops.length-1),k=Math.min(stops.length-2,Math.floor(q));
+ return stops[k].map((v,i)=>v+(stops[k+1][i]-v)*(q-k));
+}
+const palettes=ramps.map(stops=>Float32Array.from(Array.from({length:1024},(_,i)=>ramp(stops,i/1023)).flat()));
+function hue(phi){const h=phi/TAU+.5;return 3*((1024*(h-Math.floor(h)))|0)}
+const densityIndex=(d,k,scale)=>3*Math.min(1023,(scale*Math.log1p(k*d))|0);
+const tone=new Uint8ClampedArray(8192);
+for(let i=0;i<tone.length;i++)tone[i]=255*(1-Math.exp(-i/285));
+// Orthographic camera, with a small initial roll to expose the torus and poles.
+function projection(yaw,pitch,roll){
+ let c=Math.cos(yaw),s=Math.sin(yaw),e=Math.cos(pitch),f=Math.sin(pitch),g=Math.cos(roll),h=Math.sin(roll);
+ return [g*c-h*s*f,g*s+h*c*f,h*e,-h*c-g*s*f,-h*s+g*c*f,g*e,-s*e,c*e,-f];
+}
+// Rows represent camera-right, camera-up and depth away from the eye.
+// Compose rotations in view space and re-orthogonalise to avoid pole flips.
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function unit(v){const len=Math.hypot(...v)||1;return v.map(x=>x/len)}
+const startView=[.54,.21,.32];
+let camera=projection(...startView),panX=0,panY=0;
+function rotateAround(axis,radians){
+ const [x,y,z]=unit(axis),cs=Math.cos(radians),s=Math.sin(radians),d=1-cs;
+ const u=camera.slice(0,3),v=camera.slice(3,6),w=camera.slice(6);
+ const row=(a,b,c)=>u.map((value,i)=>a*value+b*v[i]-c*w[i]);
+ const right=unit(row(cs+d*x*x,d*x*y-s*z,d*x*z+s*y));
+ const vertical=row(d*x*y+s*z,cs+d*y*y,d*y*z-s*x);
+ const depth=unit(cross(vertical,right)),up=cross(right,depth);
+ camera=[...right,...up,...depth];dirty=true;
+}
+function ball(x,y){
+ const rect=canvas.getBoundingClientRect(),r=Math.min(rect.width,rect.height)*.46;
+ const u=(x-rect.left-rect.width*(.5+panX))/r,v=(rect.height*(.5+panY)-y+rect.top)/r;
+ const a=u*u+v*v;
+ return unit([u,v,a<=.5?Math.sqrt(1-a):.5/Math.sqrt(a)]);
+}
+function orbit(prev,pos){
+ const from=ball(...prev),to=ball(...pos),axis=cross(from,to);
+ const length=Math.hypot(...axis);
+ if(length>1e-9)rotateAround(axis,Math.atan2(length,dot(from,to)));
+}
+function pan(dx,dy){panX+=dx/canvas.clientWidth;panY+=dy/canvas.clientHeight;dirty=true}
+function orient(right,up){
+ camera=[...right,...up,...cross(up,right)];panX=panY=0;dirty=true;
+}
+function setView(angles=startView){camera=projection(...angles);panX=panY=0;dirty=true}
+
+const canvas=$('picture'),ctx=canvas.getContext('2d',{alpha:false});
+let states=[[3,2,0]],weights=[1],phases=[0],changingDensity=false,pair=false,phaseColour=false,slice=false,plane=1,cut=false,octant=false;
+let cloud,zoom=1,playing=false,rotating=false;
+let cycles=0,fraction=0,period=1,dirty=true,stamp=0,frameInfo=null;
+const makeCanvas=()=>document.createElement('canvas');
+const work=makeCanvas(),glow=makeCanvas(),soft=makeCanvas(),workCtx=work.getContext('2d'),glowCtx=glow.getContext('2d'),softCtx=soft.getContext('2d');
+let pixels,output;
+function buffers(w,h){
+ if(pixels&&work.width===w&&work.height===h)return;
+ work.width=w;work.height=h;pixels=new Float32Array(w*h*3);output=workCtx.createImageData(w,h);
+ glow.width=soft.width=Math.max(1,w>>2);glow.height=soft.height=Math.max(1,h>>2);
+}
+function cutsFor(radius){
+ return ['X','Y','Z'].map(axis=>[cut&&($('enable'+axis).checked||octant),+$('flip'+axis).dataset.sign,radius*$('cut'+axis).value/100])
+}
+// Build the worker from this file's physics functions so file:// needs no imports.
+const scriptSource=document.currentScript.textContent;
+const workerSource=scriptSource.slice(scriptSource.indexOf('const PI='),scriptSource.indexOf('function coefficients('))+`
+self.onmessage=({data:{numbers,count}})=>{
+ const list=numbers.map(q=>new Orbital(q));
+ const m=new ParticleCloud(list,count,123457,true),step=65536;
+ for(let i=0;i<m.size;i+=step){
+  const end=Math.min(i+step,m.size);
+  m.generate(i,end);
+  if(end<m.size)self.postMessage({progress:Math.floor(100*end/m.size)});
+ }
+ self.postMessage({xyz:m.xyz,basis:m.basis,ref:m.ref,contrast:m.contrast},[m.xyz.buffer,m.basis.buffer]);
+};`;
+let sampler=null,buildID=0,building=false,workerURL=null;
+function cancelBuild(){
+ buildID++;
+ if(sampler){sampler.terminate();sampler=null}
+ building=false;
+ $('building').hidden=true;$('capture').disabled=false;
+}
+function sampleCloud(list,total,reset){
+ cancelBuild();
+ const id=buildID;
+ // A smaller requested count can reuse a prefix of an existing sample.
+ if(!reset&&cloud&&cloud.capacity>=total){
+  cloud.count=total;return;
+ }
+ if(total*list.length<=105000){cloud=new ParticleCloud(list,total);return}
+ if(reset||!cloud)cloud=new ParticleCloud(list,Math.ceil(36000/list.length));
+ const model=cloud;
+ building=true;$('building').hidden=false;$('capture').disabled=true;
+ $('building').textContent='Sampling '+total.toLocaleString('en-US')+' particles…';
+ function report(data){
+  if(id!==buildID||!building)return;
+  if(data.progress!==undefined){
+   $('building').textContent='Sampling particles · '+data.progress+'%';return;
+  }
+  cloud=Object.assign(Object.create(ParticleCloud.prototype),{
+   states:list,a:list[0],b:list[1],multi:list.length>2,count:total,capacity:total,extent:model.extent,size:data.xyz.length/3,
+   xyz:data.xyz,basis:data.basis,ref:data.ref,contrast:data.contrast
+  });
+  cancelBuild();dirty=true;
+ }
+ // Sandboxed viewers can disallow blob workers. Yield between short batches.
+ function local(){
+  if(id!==buildID||!building)return;
+  if(sampler){sampler.terminate();sampler=null}
+  const m=new ParticleCloud(list,total,123457,true);
+  let i=0;
+  function advance(){
+   if(id!==buildID)return;
+   let end=Math.min(i+16384,m.size);
+   m.generate(i,end);i=end;
+   if(i===m.size)report(m);
+   else{report({progress:Math.floor(100*i/m.size)});setTimeout(advance,0)}
+  }
+  setTimeout(advance,0);
+ }
+ try{
+  if(!workerURL)workerURL=URL.createObjectURL(new Blob([workerSource],{type:'text/javascript'}));
+  sampler=new Worker(workerURL);
+  sampler.onmessage=e=>report(e.data);
+  sampler.onerror=e=>{e.preventDefault();local()};
+  sampler.postMessage({numbers:states,count:total});
+ }catch(e){local()}
+}
+// WebGL 2 keeps one copy of the sampled basis on the graphics device.
+// The display canvas switches back to the CPU path on context loss.
+const layer=$('accelerated');
+let renderer=null;
+function particleGPU(){
+ const gl=layer.getContext('webgl2',{alpha:false,depth:false,stencil:false,antialias:false,powerPreference:'high-performance'});
+ if(!gl||!gl.getExtension('EXT_color_buffer_float'))return null;
+ const info=gl.getExtension('WEBGL_debug_renderer_info');
+ if(info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))return null;
+ const pointVertex=`#version 300 es
+ precision highp float;
+ layout(location=0) in vec3 xyz;
+ layout(location=1) in vec4 wave;
+ uniform vec3 right,up,depth,offset,side;
+ uniform vec4 coeff;
+ uniform vec2 scale,pan;
+ uniform float invRef,invExtent,time,winding,exposure,contrast;
+ uniform bool pairState,summed,octant;
+ uniform int palette;
+ uniform highp sampler2D lut;
+ out vec3 rgb;
+ void main(){
+  vec3 p=xyz;float rho,phi=0.;
+  if(pairState){
+   vec2 psi=summed?wave.xy:coeff.x*wave.xy+mat2(coeff.y,coeff.z,-coeff.z,coeff.y)*wave.zw;
+   rho=dot(psi,psi);
+   if(palette==1)phi=atan(psi.y,psi.x);
+  }else{
+   float q=wave.z*time;
+   if(q!=0.)p.xy=mat2(cos(q),sin(q),-sin(q),cos(q))*p.xy;
+   rho=wave.x;phi=wave.y+winding*q;
+  }
+  bvec3 outside=greaterThan((p-offset)*side,vec3(0.));
+  bool hide=octant?all(outside):any(outside);
+  vec2 xy=vec2(dot(p,right),dot(p,up))*scale+pan;
+  gl_Position=vec4(hide?vec2(3.):xy,0.,1.);
+  gl_PointSize=2.;
+  float index=palette==1?fract((phi+coeff.w)/6.28318530718+.5)*1024.:
+   min(1023.,1023.*log(1.+contrast*rho*invRef)/log(1.+contrast));
+  vec3 color=texelFetch(lut,ivec2(clamp(int(index),0,1023),palette),0).rgb;
+  rgb=color*exposure*clamp(.8-.34*dot(p,depth)*invExtent,.35,1.25);
+ }`;
+ const pointFragment=`#version 300 es
+ precision highp float;
+ in vec3 rgb;
+ out vec4 color;
+ void main(){
+  vec2 w=1.-abs(2.*gl_PointCoord-1.);
+  color=vec4(rgb*w.x*w.y,1.);
+ }`;
+ const screenVertex=`#version 300 es
+ out vec2 uv;
+ void main(){
+  uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  gl_Position=vec4(uv*2.-1.,0.,1.);
+ }`;
+ const common=`#version 300 es
+ precision highp float;
+ in vec2 uv;
+ uniform highp sampler2D scene;
+ uniform int palette;
+ out vec4 color;
+ vec3 tone(vec3 c){
+  if(palette==0)return 1.-exp(-c);
+  float peak=max(max(c.r,c.g),c.b);
+  return c*((1.-exp(-peak))/max(peak,0.00001));
+ }`;
+ const extract=common+`
+ uniform vec2 texel;
+ uniform bool balanced;
+ vec3 sampleGlow(vec2 p){
+  vec3 c=tone(texture(scene,p).rgb);
+  if(balanced){
+   float s=max(0.,1.-1.5*dot(c,vec3(.2126,.7152,.0722)));
+   c*=.20+3.1*s*s;
+  }
+  return c;
+ }
+ void main(){
+  vec2 d=texel;
+  color=vec4(.25*(sampleGlow(uv+d)+sampleGlow(uv-d)+sampleGlow(uv+vec2(d.x,-d.y))+sampleGlow(uv+vec2(-d.x,d.y))),1.);
+ }`;
+ const combine=common+`
+ uniform highp sampler2D glow;
+ uniform float bloom,wide;
+ vec3 blurred(float lod){
+  vec2 d=exp2(lod)/vec2(textureSize(glow,0));
+  vec3 sum=vec3(0.);
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+   float w=float((x==0?2:1)*(y==0?2:1));
+   sum+=textureLod(glow,uv+vec2(x,y)*d,lod).rgb*w;
+  }
+  return sum/16.;
+ }
+ void main(){
+  vec3 c=tone(texture(scene,uv).rgb);
+  if(bloom>0.)c+=min(1.,1.15*bloom)*blurred(1.25)+.88*bloom*blurred(wide);
+  color=vec4(c+vec3(5.,7.,16.)/255.,1.);
+ }`;
+ function program(vertex,fragment){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,src);gl.compileShader(shader);
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+   gl.attachShader(p,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+  const u={};
+  for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+   const key=gl.getActiveUniform(p,i).name;u[key]=gl.getUniformLocation(p,key)
+  }
+  return {p,u};
+ }
+ const points=program(pointVertex,pointFragment),light=program(screenVertex,extract),finish=program(screenVertex,combine);
+ const vao=gl.createVertexArray(),xyz=gl.createBuffer(),basis=gl.createBuffer(),indices=gl.createBuffer();
+ const lut=gl.createTexture(),scene=gl.createTexture(),glow=gl.createTexture();
+ const fbo=gl.createFramebuffer(),small=gl.createFramebuffer();
+ function bind(texture,index=0){
+  gl.activeTexture(gl.TEXTURE0+index);gl.bindTexture(gl.TEXTURE_2D,texture);
+ }
+ bind(lut);
+ const layers=new Uint8Array(1024*4*palettes.length);
+ palettes.forEach((r,i)=>{for(let j=0;j<1024;j++)for(let k=0;k<3;k++)layers[i*4096+4*j+k]=Math.round(r[3*j+k])});
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1024,palettes.length,0,gl.RGBA,gl.UNSIGNED_BYTE,layers);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+ let last=null,version=-1,W=0,H=0,gw=0,gh=0;
+ function target(tex,frame,w,h,isGlow){
+  bind(tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,isGlow?gl.RGBA8:gl.RGBA16F,w,h,0,gl.RGBA,isGlow?gl.UNSIGNED_BYTE:gl.HALF_FLOAT,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,isGlow?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Unavailable particle framebuffer');
+ }
+ function attribute(buffer,data,slot,components,stride){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,components,gl.FLOAT,false,stride,0);
+ }
+ function draw(w,h,m,M,scale,t,c,mode,bloom,clips){
+  if(gl.isContextLost())throw Error('Lost graphics context');
+  if(w!==W||h!==H){
+   W=layer.width=w;H=layer.height=h;gw=Math.max(1,w>>2);gh=Math.max(1,h>>2);
+   target(scene,fbo,w,h,false);target(glow,small,gw,gh,true);
+  }
+  const n=m.select(c,m.count);
+  gl.bindVertexArray(vao);
+  if(m.multi){
+   if(m!==last||m.revision!==version){
+    for(const [buf,data,slot,dim] of [[xyz,m.packed,0,3],[basis,m.summed,1,2]]){
+     gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+     gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW);
+     gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,dim,gl.FLOAT,false,0,0);
+    }
+    last=m;version=m.revision;
+   }
+  }else{
+   if(m!==last){
+    attribute(xyz,m.xyz,0,3,0);
+    attribute(basis,m.basis,1,m.b?4:3,m.b?20:12);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.b?m.capacity*4:0,gl.DYNAMIC_DRAW);
+    version=-1;last=m;
+   }
+   if(m.b&&m.revision!==version){
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,m.indices,0,m.selected);version=m.revision;
+   }
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,w,h);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(points.p);bind(lut);
+  const u=points.u;
+  gl.uniform1i(u.lut,0);gl.uniform1i(u.pairState,!!m.b);gl.uniform1i(u.summed,m.multi);gl.uniform1i(u.octant,octant);
+  gl.uniform1i(u.palette,mode);gl.uniform1f(u.time,t);gl.uniform1f(u.winding,m.a.m);
+  gl.uniform1f(u.invRef,1/m.ref);gl.uniform1f(u.contrast,m.contrast);gl.uniform1f(u.invExtent,1/m.extent);
+  gl.uniform1f(u.exposure,particlePower(w,h,n,mode)*255/285);
+  gl.uniform3fv(u.right,M.slice(0,3));gl.uniform3fv(u.up,M.slice(3,6));gl.uniform3fv(u.depth,M.slice(6));
+  gl.uniform3fv(u.offset,clips.map(v=>v[2]));gl.uniform3fv(u.side,clips.map(v=>v[0]?v[1]:0));
+  gl.uniform2f(u.scale,2*scale/w,2*scale/h);gl.uniform2f(u.pan,2*panX,-2*panY);gl.uniform4fv(u.coeff,c.slice(0,4));
+  if(m.b&&!m.multi)gl.drawElements(gl.POINTS,n,gl.UNSIGNED_INT,0);
+  else gl.drawArrays(gl.POINTS,0,n);
+  gl.bindVertexArray(null);gl.disable(gl.BLEND);bind(scene);
+  if(bloom>0){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,small);gl.viewport(0,0,gw,gh);
+   gl.useProgram(light.p);gl.uniform1i(light.u.scene,0);gl.uniform1i(light.u.palette,mode);
+   gl.uniform2f(light.u.texel,1/w,1/h);gl.uniform1i(light.u.balanced,balanced);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+   bind(glow,1);gl.generateMipmap(gl.TEXTURE_2D);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+  gl.useProgram(finish.p);gl.uniform1i(finish.u.scene,0);gl.uniform1i(finish.u.palette,mode);
+  bind(glow,1);gl.uniform1i(finish.u.glow,1);gl.uniform1f(finish.u.bloom,bloom);
+  gl.uniform1f(finish.u.wide,Math.log2(Math.max(5,Math.min(gw,gh)*.062)));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  return n;
+ }
+ return {draw};
+}
+function startGPU(){
+ try{renderer=particleGPU()}catch(e){console.warn('Using the software renderer.',e);renderer=null}
+ dirty=true;
+}
+layer.addEventListener('webglcontextlost',e=>{e.preventDefault();renderer=null;layer.hidden=true;dirty=true});
+layer.addEventListener('webglcontextrestored',startGPU);
+let palette=0,balanced=false,drawnCount=0,previewUntil=0;
+function particlePower(w,h,count,mode){
+ const size=Math.min(w,h)/820;
+ const gain=1.02*Math.pow(size,1.38)*Math.pow(125000/count,count>125000 ? .87:.67)*Math.pow(zoom,.6);
+ return clamp(gain,.042,4.3)*(mode===1 ? .8:mode===3 ? .75:1);
+}
+function requestPreview(){
+ if(renderer||slice||!cloud||cloud.count<=220000)return;
+ previewUntil=performance.now()+135;
+}
+// CPU fallback uses the same acceptance indices, palette and camera matrix.
+function renderPoints(target,w,h,model,M,scale,t,c,phase,bloom,clips,thumb=false,limit=model.count){
+ buffers(w,h);pixels.fill(0);
+ const {basis,a,b,ref,multi}=model;
+ const [cx,cy,cz]=clips,[ax,sx,dx]=cx,[ay,sy,dy]=cy,[az,sz,dz]=cz;
+ const [m0,m1,m2,m3,m4,m5,m6,m7,m8]=M,[ca,cb,ci,globalPhase]=c;
+ const mode=thumb?0:phase?1:palette,pal=palettes[mode],inv=1/ref,spin=!b&&a.m&&t;
+ const count=model.select(c,limit),indices=model.indices,xyz=multi?model.packed:model.xyz;
+ const stretch=1023/Math.log1p(model.contrast);
+ const power=thumb ? .95:particlePower(w,h,count,mode);
+ const oct=!thumb&&octant,radius=model.extent;
+ const x0=w*(thumb ? .5:.5+panX),y0=h*(thumb ? .5:.5+panY);
+ for(let point=0;point<count;point++){
+  const i=b&&!multi?indices[point]:point,index=i*3;
+  let xx=xyz[index],yy=xyz[index+1],zz=xyz[index+2],d,angle=0;
+  if(multi){
+   const u=model.summed[2*i],v=model.summed[2*i+1];
+   d=u*u+v*v;
+   if(phase)angle=Math.atan2(v,u)+globalPhase;
+  }else if(b){
+   const k=i*5;
+   const u=ca*basis[k]+cb*basis[k+2]-ci*basis[k+3],v=ca*basis[k+1]+cb*basis[k+3]+ci*basis[k+2];
+   d=u*u+v*v;
+   if(phase)angle=Math.atan2(v,u)+globalPhase;
+  }else{
+   d=basis[index];angle=basis[index+1]+globalPhase;
+   if(spin){
+    const q=basis[index+2]*t,co=Math.cos(q),si=Math.sin(q);
+    xx=xyz[index]*co-xyz[index+1]*si;yy=xyz[index]*si+xyz[index+1]*co;
+    angle+=a.m*q;
+   }
+  }
+  if(ax||ay||az){
+   const X=ax&&sx*(xx-dx)>0,Y=ay&&sy*(yy-dy)>0,Z=az&&sz*(zz-dz)>0;
+   if(oct?X&&Y&&Z:X||Y||Z)continue;
+  }
+  let px=x0+scale*(xx*m0+yy*m1+zz*m2),py=y0-scale*(xx*m3+yy*m4+zz*m5);
+  if(px<0||py<0||px>=w-1||py>=h-1)continue;
+  let ix=px|0,iy=py|0,k=3*(ix+w*iy),fx=px-ix,fy=py-iy;
+  let j=phase?hue(angle):densityIndex(d*inv,model.contrast,stretch);
+  let intensity=power*clamp(.8-.34*(xx*m6+yy*m7+zz*m8)/radius,.35,1.25);
+  let r=pal[j]*intensity,g=pal[j+1]*intensity,bl=pal[j+2]*intensity;
+  const t0=(1-fx)*(1-fy),t1=fx*(1-fy),t2=(1-fx)*fy,t3=fx*fy;
+  pixels[k]+=r*t0;pixels[k+1]+=g*t0;pixels[k+2]+=bl*t0;
+  pixels[k+3]+=r*t1;pixels[k+4]+=g*t1;pixels[k+5]+=bl*t1;k+=3*w;
+  pixels[k]+=r*t2;pixels[k+1]+=g*t2;pixels[k+2]+=bl*t2;
+  pixels[k+3]+=r*t3;pixels[k+4]+=g*t3;pixels[k+5]+=bl*t3;
+ }
+ const data=output.data;
+ for(let i=0,k=0;i<data.length;i+=4,k+=3){
+  if(mode){
+   // Preserve the hue of phase and red samples even where many overlap.
+   let peak=Math.max(1,pixels[k],pixels[k+1],pixels[k+2]);
+   let factor=tone[Math.min(8191,peak|0)]/peak;
+   data[i]=pixels[k]*factor;data[i+1]=pixels[k+1]*factor;data[i+2]=pixels[k+2]*factor;
+  }else{
+   data[i]=tone[Math.min(8191,pixels[k]|0)];data[i+1]=tone[Math.min(8191,pixels[k+1]|0)];data[i+2]=tone[Math.min(8191,pixels[k+2]|0)];
+  }
+  data[i+3]=255;
+ }
+ workCtx.putImageData(output,0,0);
+ const W=target.canvas.width,H=target.canvas.height;
+ target.save();target.fillStyle=thumb?'#000':'#050710';target.fillRect(0,0,W,H);target.globalCompositeOperation='lighter';
+ target.drawImage(work,0,0,W,H);
+ if(bloom>0){
+  // Only reweight the light sent into the blur. The base image stays untouched.
+  if(balanced&&!thumb){
+   for(let i=0;i<data.length;i+=4){
+    const y=(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2])/255;
+    const s=Math.max(0,1-1.5*y),gain=.20+3.1*s*s;
+    data[i]*=gain;data[i+1]*=gain;data[i+2]*=gain;
+   }
+   workCtx.putImageData(output,0,0);
+  }
+  const gw=glow.width,gh=glow.height;
+  glowCtx.imageSmoothingQuality='high';glowCtx.drawImage(work,0,0,gw,gh);
+  for(const [blur,light] of [[thumb?1:2,1.15],[thumb?3:Math.max(5,Math.min(gw,gh)*.062),.88]]){
+   softCtx.clearRect(0,0,gw,gh);softCtx.filter='blur('+blur+'px)';softCtx.drawImage(glow,0,0);softCtx.filter='none';
+   target.globalAlpha=Math.min(1,bloom*light);target.drawImage(soft,0,0,W,H);
+  }
+ }
+ target.restore();
+ return count;
+}
+let planeCache=null;
+function coords(u,v,d){return plane===0?[u,v,d]:plane===1?[u,d,v]:[d,u,v]}
+function renderSection(w,h,scale,c){
+ buffers(w,h);
+ const {states,ref}=cloud,offset=cloud.extent*$('offset').value/100;
+ const key=[w,h,scale,offset,plane].join('/'),stride=2*states.length;
+ if(!planeCache||planeCache.key!==key){
+  const fields=new Float32Array(w*h*stride);
+  for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++){
+   const [x,y,z]=coords((i-w/2+.5)/scale,(h/2-j-.5)/scale,offset);
+   const r=Math.sqrt(x*x+y*y+z*z),u=r?z/r:1,f=Math.atan2(y,x);
+   for(let h=0;h<states.length;h++){
+    const s=states[h],v=s.amplitude(r,u);
+    fields[k++]=v*Math.cos(s.m*f);fields[k++]=v*Math.sin(s.m*f);
+   }
+  }
+  planeCache={fields,key};
+ }
+ const arr=planeCache.fields,data=output.data,pal=palettes[phaseColour?1:palette];
+ const [a,b,bi,common,g,gi,p,pi]=c;
+ const stretch=1023/Math.log1p(cloud.contrast);
+ for(let k=0,v=0;k<arr.length;k+=stride,v+=4){
+  let re=a*arr[k],im=a*arr[k+1];
+  if(stride>=4){re+=b*arr[k+2]-bi*arr[k+3];im+=b*arr[k+3]+bi*arr[k+2]}
+  if(stride>=6){re+=g*arr[k+4]-gi*arr[k+5];im+=g*arr[k+5]+gi*arr[k+4]}
+  if(stride===8){re+=p*arr[k+6]-pi*arr[k+7];im+=p*arr[k+7]+pi*arr[k+6]}
+  const d=(re*re+im*im)/ref;
+  const level=cloud.contrast===15?d:Math.expm1(Math.log1p(d*cloud.contrast)*stretch*Math.log(16)/1023)/15;
+  const light=Math.min(1,Math.pow(level,.34)*1.26);
+  const j=phaseColour?hue(Math.atan2(im,re)+common):densityIndex(d,cloud.contrast,stretch);
+  data[v]=5+light*pal[j];data[v+1]=7+light*pal[j+1];data[v+2]=16+light*pal[j+2];data[v+3]=255;
+ }
+ workCtx.putImageData(output,0,0);ctx.drawImage(work,0,0,canvas.width,canvas.height);
+}
+function axes(M){
+ const g=$('axes').getContext('2d');g.clearRect(0,0,230,230);
+ g.font='500 25px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=2.7;
+ let names=['X','Y','Z'],col=['#f394ae','#72dabd','#8eacff'];
+ const drawn=[];
+ let indices=slice?[[0,1],[0,2],[1,2]][plane]:[0,1,2].sort((i,j)=>M[j+6]-M[i+6]);
+ for(let i of indices){
+  let x=slice?+(i===indices[0]):M[i],y=slice?+(i===indices[1]):M[i+3];
+  const d=Math.hypot(x,y);
+  if(d<.16)continue;
+  const dist=29+36*d;
+  x/=d;y/=d;
+  if(drawn.some(([u,v])=>Math.hypot(u-x,v-y)<.4)){
+   const a=Math.atan2(y,x)+.44;x=Math.cos(a);y=Math.sin(a);
+  }
+  drawn.push([x,y]);g.fillStyle=g.strokeStyle=col[i];
+  g.beginPath();g.moveTo(115,115);g.lineTo(115+x*dist,115-y*dist);g.stroke();
+  g.beginPath();g.arc(115+x*dist,115-y*dist,5,0,TAU);g.fill();g.fillText(names[i],115+x*(dist+23),115-y*(dist+23));
+ }
+ g.beginPath();g.arc(115,115,5,0,TAU);g.fillStyle='#dce3ff';g.fill();
+}
+function setRange(el){el.style.setProperty('--fraction',(100*(+el.value-el.min)/(el.max-el.min))+'%')}
+function render(forceFull=false){
+ const W=canvas.clientWidth,H=canvas.clientHeight;
+ if(!cloud||W<4||H<4)return;
+ const preview=!forceFull&&!slice&&!renderer&&performance.now()<previewUntil;
+ const device=Math.min(devicePixelRatio||1,2);
+ const maxPixels=slice?640000:preview?690000:1950000;
+ const factor=Math.min(slice?1.4:Math.max(1.25,device),Math.sqrt(maxPixels/(W*H)));
+ const w=Math.round(W*factor),h=Math.round(H*factor);
+ if(canvas.width!==Math.round(W*device)||canvas.height!==Math.round(H*device)){
+  canvas.width=Math.round(W*device);canvas.height=Math.round(H*device);
+ }
+ const t=(cycles+fraction)*period,M=camera,c=coefficients(cloud.states,weights,phases,t);
+ const scale=(slice ? .41 : .425)*Math.min(w,h)*zoom/cloud.extent;
+ frameInfo={w,h,scale,c};
+ if(slice)renderSection(w,h,scale,c);
+ else{
+  const bloom=$('bloom').value/100,clips=cutsFor(cloud.extent);
+  if(renderer){
+   try{drawnCount=renderer.draw(w,h,cloud,M,scale,t,c,phaseColour?1:palette,bloom,clips)}
+   catch(error){renderer=null;console.warn('Switching to software rendering.',error)}
+  }
+  if(!renderer)drawnCount=renderPoints(ctx,w,h,cloud,M,scale,t,c,phaseColour,bloom,clips,false,preview?Math.min(180000,cloud.count):cloud.count);
+ }
+ layer.hidden=slice||!renderer;
+ $('preview').hidden=!preview||building;
+ axes(M);showProbe();
+}
+function pressed(btn,v){btn.setAttribute('aria-pressed',String(!!v))}
+function buttons(id,fn){
+ Array.from($(id).children).forEach((btn,k)=>btn.onclick=()=>{
+  selectButton(id,k);fn(k);dirty=true;
+ });
+}
+function selectButton(id,k){Array.from($(id).children).forEach((btn,i)=>pressed(btn,i===k))}
+const singles=[[1,0,0],[2,1,0],[3,2,0],[4,3,2],[5,4,0]];
+const presets=[[[1,0,0],[2,1,0]],[[2,1,1],[3,2,-1]],[[3,2,-2],[3,2,2]],[[4,3,-3],[4,3,3]],
+ [[2,1,1],[3,2,-1],[4,3,2]],[[3,1,0],[3,2,2],[4,2,-1],[4,3,-3]]];
+const letters='spdfghik';
+function symbol(q){return q[0]+letters[q[1]]}
+const same=(p,q)=>p.every((v,i)=>q[i]===v);
+const sides=['a','b','c','d'];
+function controls(){
+ for(const [idx,side] of sides.entries()){
+  const name=side.toUpperCase();
+  const line=document.createElement('div');line.className='mixGrid';
+  line.innerHTML='<span class="letter">'+name+'</span>';
+  for(const kind of ['weight','phase']){
+   if(kind==='phase'&&!idx){
+    const anchor=document.createElement('span');anchor.className='anchor';anchor.textContent='Reference 0°';line.append(anchor);continue;
+   }
+   const power=kind==='weight',label=document.createElement('label'),slider=document.createElement('input'),out=document.createElement('output');
+   slider.type='range';slider.id=kind+name;slider.min=power?0:-180;slider.max=power?100:180;slider.step=power ? .1 : 1;
+   slider.setAttribute('aria-label',(power?'Probability weight of state ':'Initial relative phase of state ')+name);
+   out.id=slider.id+'Value';out.setAttribute('for',slider.id);
+   slider.oninput=()=>{
+    if(power)setWeight(idx,+slider.value/100);
+    else phases[idx]=+slider.value;
+    $('examples').value='-1';refreshStats();requestPreview();
+   };
+   label.append(slider,out);line.append(label);
+  }
+  $('weights').append(line);
+ }
+ buttons('components',k=>resizeMix(k+2));
+ $('even').onclick=()=>{weights=states.map(()=>1/states.length);$('examples').value='-1';refreshStats()};
+}
+function setWeight(idx,value){
+ let rest=0;
+ for(let j=0;j<weights.length;j++)if(j!==idx)rest+=weights[j];
+ weights=weights.map((w,j)=>j===idx?value:(1-value)*(rest>1e-12?w/rest:1/(weights.length-1)));
+}
+function resizeMix(n){
+ if(n===states.length)return;
+ const choices=[[3,2,1],[4,3,-2],[2,1,-1],[3,2,-1],[4,2,0],[5,4,2]];
+ if(n>states.length){
+  const old=states.length;
+  weights=weights.map(w=>w*old/n);
+  while(states.length<n){
+   states.push(choices.find(q=>!states.some(r=>same(q,r))).slice());
+   phases.push(0);weights.push(1/n);
+  }
+ }else{
+  states.length=phases.length=weights.length=n;
+  const sum=weights.reduce((x,y)=>x+y,0);
+  weights=weights.map(w=>sum>1e-12?w/sum:1/n);
+ }
+ $('examples').value='-1';rebuild();
+}
+function setupNumbers(){
+ controls();
+ for(const [idx,side] of sides.entries()){
+  ['n','ℓ','m'].forEach((name,i)=>{
+   let label=document.createElement('label'),sel=document.createElement('select');
+   label.innerHTML='<i>'+name+'</i>';sel.id=side+i;
+   sel.setAttribute('aria-label','State '+side.toUpperCase()+' '+['principal number n','angular number ℓ','magnetic number m'][i]);
+   sel.onchange=()=>{
+    const q=states[idx],previous=q.slice();q[i]=+sel.value;
+    q[1]=Math.min(q[0]-1,q[1]);q[2]=clamp(q[2],-q[1],q[1]);
+    // Swap duplicate basis choices so every coefficient remains independent.
+    const other=states.findIndex((r,j)=>idx!==j&&same(q,r));
+    if(other>=0)states[other]=previous;
+    if(pair)$('examples').value='-1';
+    rebuild();
+   };
+   label.append(sel);$(side).append(label);
+  });
+ }
+}
+function setupInputs(){
+ for(let [k,q] of singles.entries()){
+  let btn=document.createElement('button'),can=makeCanvas();can.width=can.height=100;
+  btn.append(can,document.createTextNode(symbol(q)));btn.title='n = '+q[0]+', ℓ = '+q[1]+', m = '+q[2];
+  $('presets').append(btn);
+  const thumb=new ParticleCloud([new Orbital(q)],4400);
+  renderPoints(can.getContext('2d'),100,100,thumb,projection(.5,.24,.15),51/ thumb.extent,0,[1,0,0,0],false,.8,[[false],[false],[false]],true);
+  can.style.mixBlendMode='screen';
+ }
+ buttons('presets',i=>{states=[singles[i].slice()];rebuild()});
+ setupNumbers();
+ for(const axis of ['X','Y','Z']){
+  const row=document.createElement('div');row.className='cliprow';
+  row.innerHTML='<label><input type="checkbox" id="enable'+axis+'" '+(axis==='X'?'checked':'')+'>'+axis+'</label><input type="range" min="-100" max="100" value="0" id="cut'+axis+'" aria-label="'+axis+' plane position"><output id="out'+axis+'"></output><button class="flip" id="flip'+axis+'" data-sign="1" aria-label="Reverse '+axis+' cut" title="Reverse cut">+</button>';
+  $('cuts').append(row);
+  $('flip'+axis).onclick=e=>{let btn=e.currentTarget;btn.dataset.sign*=-1;btn.textContent=btn.dataset.sign==='1'?'+':'−';dirty=true};
+  $('enable'+axis).onchange=()=>{updateClips();dirty=true};
+  $('cut'+axis).oninput=()=>{updateClips();dirty=true};
+ }
+}
+function updateClips(){
+ for(const axis of ['X','Y','Z']){
+  let e=$('enable'+axis),r=$('cut'+axis);
+  if(octant&&!e.disabled){e.dataset.prev=e.checked?'1':'0';e.checked=true}
+  if(!octant&&e.disabled)e.checked=e.dataset.prev==='1';
+  e.disabled=octant; r.disabled=$('flip'+axis).disabled=!octant&&!e.checked;
+  $('out'+axis).value=(cloud.extent*r.value/100).toFixed(1);
+ }
+}
+function selectors(side,q){
+ [[1,8],[0,q[0]-1],[-q[1],q[1]]].forEach(([lo,hi],k)=>{
+  let sel=$(side+k);sel.replaceChildren();
+  for(let i=lo;i<=hi;i++)sel.add(new Option(i<0?'−'+(-i):String(i),String(i),false,i===q[k]));
+ });
+}
+function orbitalName(q){
+ if(q[1]===0)return symbol(q);
+ let sub=q[2]===0?(q[1]===1?'z':q[1]===2?'z²':'0'):(q[2]<0?'−':'+')+Math.abs(q[2]);
+ return symbol(q)+'<sub>'+sub+'</sub>';
+}
+function percent(v){return +(100*v).toFixed(1)+'%'}
+function refreshStats(){
+ const list=cloud.states;
+ const terms=states.map(orbitalName);
+ $('name').classList.toggle('long',states.length>2);
+ $('name').innerHTML=terms.length<3?terms.join(' + '):
+   '<span class="term">'+terms.slice(0,2).join(' + ')+'</span> <span class="term second">+ '+terms.slice(2).join(' + ')+'</span>';
+ const E=list.reduce((val,o,i)=>val+weights[i]*o.energy,0)*EV;
+ $('meta').textContent=(pair?'⟨E⟩ = ':'E = ')+E.toFixed(3).replace('-','−')+' eV';
+ if(pair){
+  states.forEach((_,i)=>{
+   const name=sides[i].toUpperCase(),w=$('weight'+name);
+   w.value=weights[i]*100;
+   $('weight'+name+'Value').value=percent(weights[i]);w.setAttribute('aria-valuetext',percent(weights[i]));
+   if(i){
+    const p=$('phase'+name);p.value=phases[i];p.setAttribute('aria-valuetext',phases[i]+'°');
+    $('phase'+name+'Value').value=phases[i]+'°';
+   }
+  });
+ }
+ $('total').value=Number($('count').value).toLocaleString('en-US');
+ $('light').value=$('bloom').value+'%';
+ $('position').value=(cloud.extent*$('offset').value/100).toFixed(2)+' a₀';
+ const active=list.filter((_,i)=>weights[i]>1e-14);
+ changingDensity=new Set(active.map(o=>o.n)).size>1;
+ const levels=new Set(list.map(o=>o.n)).size;
+ $('beat').textContent=active.length===1?'One state has nonzero weight.':!changingDensity?
+    'Equal energies keep density still. Change a relative phase to reshape it.':
+    (levels===2?'Beat period · ':'Fastest selected beat · ')+(period*FS).toFixed(3)+' fs'+(levels>2?' per sweep. Other beats continue across sweeps.':'');
+ document.querySelectorAll('input[type=range]').forEach(setRange);updateHint();dirty=true;
+}
+function rebuild(reset=true){
+ const rows=document.querySelectorAll('.qrow');
+ rows.forEach((el,i)=>{
+  el.hidden=i>=states.length;
+  $('weights').children[i].hidden=i>=states.length;
+  if(!el.hidden)selectors(sides[i],states[i]);
+ });
+ $('numbers').classList.toggle('multi',pair);
+ rows[0].firstElementChild.hidden=!pair;
+ $('labelA').hidden=pair;$('quick').hidden=pair;
+ $('mix').hidden=$('pairQuick').hidden=!pair;
+ selectButton('components',states.length-2);
+ selectButton('presets',singles.findIndex(q=>same(q,states[0])));
+ const list=states.map(q=>new Orbital(q));
+ sampleCloud(list,+$('count').value,reset);
+ planeCache=null;
+ const energies=list.map(o=>o.energy);
+ // An exact beat for two energies. Three or more use the fastest gap
+ // to keep the most rapid interference visible at the selected speed.
+ period=TAU/(Math.max(...energies)-Math.min(...energies)||Math.abs(energies[0]));
+ if(reset){panX=panY=cycles=0;fraction=0;zoom=1;$('offset').value=0}
+ updateClips();refreshStats();updateClock();
+}
+function useExample(i){
+ states=presets[i].map(q=>q.slice());weights=states.map(()=>1/states.length);
+ phases=i===4?[0,60,-90]:i===5?[0,90,0,-90]:states.map(()=>0);
+ $('examples').value=i;
+ setView(i===2||i===3?[.32,1.14,0]:startView);
+ rebuild();
+}
+let singleSaved=states[0].slice(),mixSaved=null;
+function switchMode(k){
+ if(pair===!!k)return;
+ pair=!!k;
+ if(pair){
+  singleSaved=states[0].slice();
+  if(!mixSaved){useExample(0);return}
+  ({states,weights,phases}=mixSaved);
+ }else{
+  mixSaved={states,weights,phases};
+  states=[singleSaved.slice()];weights=[1];phases=[0];
+ }
+ setView();rebuild();
+}
+function switchView(k){
+ slice=!!k;$('sliceOptions').hidden=!slice;$('cloudOptions').hidden=$('cutSection').hidden=$('rotate').hidden=document.querySelector('.divider').hidden=slice;
+ canvas.style.cursor=slice?'crosshair':'grab';$('probe').hidden=true;probe=null;
+ updateHint();
+ if(!slice)planeCache=null;
+}
+function switchColour(k){
+ phaseColour=!!k;updateHint();$('legendTitle').textContent=phaseColour?'Complex phase arg ψ':'Probability density |ψ|²';
+ $('paletteRow').hidden=phaseColour;
+ $('gradient').classList.toggle('phase',phaseColour);
+ $('gradient').classList.toggle('red',!phaseColour&&palette!==0);
+ const stops=Array.from({length:65},(_,i)=>{
+  const j=3*Math.round(1023*i/64),r=palettes[palette];
+  return 'rgb('+[r[j],r[j+1],r[j+2]].map(Math.round).join(',')+')';
+ }).join(',');
+ $('gradient').style.background=phaseColour?'':'linear-gradient(90deg,'+stops+')';
+ $('swatch').style.background='linear-gradient(135deg,'+stops+')';
+ document.querySelector('#colour .swatch').style.background=$('swatch').style.background;
+ $('ticks').innerHTML=(phaseColour?['−π','−π/2','0','π/2','π']:['Low','High']).map(v=>'<span>'+v+'</span>').join('');
+}
+function updateHint(){
+ let still=playing&&!phaseColour&&(pair?!changingDensity:(!cloud.a.m||slice));
+ $('hintText').textContent=still?'Stationary density · Try phase colour':slice?'Point to inspect · Scroll to zoom':'Drag to orbit · Shift-drag to pan';
+}
+function updateClock(){
+ updateHint();
+ $('time').value=Math.round(10000*fraction);setRange($('time'));
+ $('clock').textContent=((cycles+fraction)*period*FS).toFixed(3)+' fs';
+ $('time').setAttribute('aria-valuetext',$('clock').textContent);
+}
+function run(v){
+ playing=v;updateHint();
+ $('play').title=playing?'Pause':'Play';$('play').setAttribute('aria-label',$('play').title);
+ $('play').firstChild.innerHTML=playing?'<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>':'<path d="M6 4v16l14-8Z"/>';
+}
+function animate(now){
+ const elapsed=stamp?Math.min(.15,(now-stamp)/1000):0;stamp=now;
+ if(playing){
+  fraction+=elapsed*$('speed').value/8;if(fraction>=1){cycles++;fraction--}updateClock();
+  if(phaseColour||(pair&&changingDensity)||(!slice&&!pair&&cloud.a.m!==0))dirty=true;
+ }
+ if(rotating&&!slice&&!fingers.size)rotateAround([.22,1,.08],elapsed*.28);
+ if(previewUntil&&performance.now()>=previewUntil){previewUntil=0;dirty=true}
+ if(dirty){render();dirty=false}
+ requestAnimationFrame(animate);
+}
+let probe=null;
+const fingers=new Map();
+function showProbe(){
+ if(!probe||!slice||!frameInfo)return;
+ const {w,h,scale,c}=frameInfo;
+ const xyz=coords((probe[0]-.5)*w/scale,(.5-probe[1])*h/scale,cloud.extent*$('offset').value/100);
+ const [d,p]=fieldAt(...xyz,cloud.states,c);
+ $('probe').hidden=false;
+ $('probe').textContent='|ψ|² '+d.toExponential(3)+' a₀⁻³  ·  '+(d<cloud.ref*1e-24?'Phase undefined':'arg ψ '+Math.atan2(Math.sin(p),Math.cos(p)).toFixed(3)+' rad');
+}
+function magnify(amount){zoom=clamp(zoom*amount,.32,9);requestPreview();dirty=true}
+function cameraHome(){setView();zoom=1;dirty=true}
+function focusView(v){document.body.classList.toggle('focus',v);pressed($('expand'),v);dirty=true}
+canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-clamp(e.deltaY,-160,160)*.0015))};
+canvas.onpointerdown=e=>{
+ if(e.button>1)return;
+ e.preventDefault();canvas.focus({preventScroll:true});
+ canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,[e.clientX,e.clientY]);
+ if(slice)canvas.onpointermove(e);
+};
+canvas.onpointermove=e=>{
+ if(slice){
+  let r=canvas.getBoundingClientRect();probe=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];showProbe();
+ }
+ const prev=fingers.get(e.pointerId);if(!prev)return;
+ const next=[e.clientX,e.clientY],dx=next[0]-prev[0],dy=next[1]-prev[1];
+ if(!dx&&!dy)return;
+ fingers.set(e.pointerId,next);requestPreview();
+ if(fingers.size===2){
+  const other=Array.from(fingers.values()).find(p=>p!==next);
+  const x=prev[0]-other[0],y=prev[1]-other[1],u=next[0]-other[0],v=next[1]-other[1];
+  const dist=Math.hypot(x,y),now=Math.hypot(u,v);
+  if(dist>5&&now>5){
+   magnify(now/dist);
+   if(!slice){pan(dx/2,dy/2);rotateAround([0,0,1],Math.atan2(y*u-x*v,x*u+y*v))}
+  }
+ }else if(!slice){
+  if(e.shiftKey)pan(dx,dy);
+  else if(e.ctrlKey||e.metaKey)magnify(Math.exp(-dy*.009));
+  else if(e.altKey)rotateAround([0,0,1],-dx*.009);
+  else orbit(prev,next);
+ }
+};
+canvas.onpointerleave=()=>{probe=null;$('probe').hidden=true};
+canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=e=>{
+ fingers.delete(e.pointerId);
+ if(!fingers.size&&previewUntil){previewUntil=0;dirty=true}
+};
+document.addEventListener('keydown',e=>{
+ if($('guide').open)return;
+ if(e.key==='Escape')focusView(false);
+ if(e.target.matches('input,select,button'))return;
+ if(e.key===' '){e.preventDefault();run(!playing)}
+ if(e.key==='+'||e.key==='=')magnify(1.15);
+ if(e.key==='-')magnify(1/1.15);
+ if(e.key==='Home'){e.preventDefault();cameraHome()}
+ if(slice||e.metaKey||e.ctrlKey)return;
+ const sign=e.shiftKey?-1:1;
+ if(e.key==='1'||e.code==='Numpad1')orient([sign,0,0],[0,0,1]);
+ if(e.key==='3'||e.code==='Numpad3')orient([0,sign,0],[0,0,1]);
+ if(e.key==='7'||e.code==='Numpad7')orient([1,0,0],[0,sign,0]);
+ if(e.key.toLowerCase()==='q'||e.key.toLowerCase()==='e')rotateAround([0,0,1],e.key.toLowerCase()==='q' ? .11:-.11);
+ if(e.key.startsWith('Arrow')){
+  e.preventDefault();requestPreview();
+  const x=(e.key==='ArrowRight')-(e.key==='ArrowLeft'),y=(e.key==='ArrowDown')-(e.key==='ArrowUp');
+  if(e.shiftKey)pan(15*x,15*y);
+  else rotateAround([y,x,0],.11);
+ }
+});
+setupInputs();
+buttons('mode',switchMode);buttons('view',switchView);buttons('colour',switchColour);
+$('palette').onchange=()=>{palette=+$('palette').value;switchColour(0);dirty=true};
+buttons('bloomMode',k=>{balanced=!!k});
+buttons('plane',k=>{plane=k});
+buttons('cutMode',k=>{octant=!!k;
+ $('cutHelp').textContent=octant?'Remove the intersection of all three cuts. Positions are in a₀.':'Hide the selected side of each plane. Use ± to reverse the cut. Positions are in a₀.';
+ updateClips();
+});
+$('cut').onclick=()=>{cut=!cut;pressed($('cut'),cut);$('clipOptions').hidden=!cut;dirty=true;if(cut)$('clipOptions').scrollIntoView({block:'end'})};
+$('home').onclick=cameraHome;$('expand').onclick=()=>focusView(!document.body.classList.contains('focus'));
+$('help').onclick=()=>$('guide').showModal();$('close').onclick=()=>$('guide').close();
+$('examples').onchange=()=>useExample(+$('examples').value);
+$('rotate').onclick=()=>{rotating=!rotating;pressed($('rotate'),rotating)};
+$('play').onclick=()=>run(!playing);
+$('rewind').onclick=()=>{run(false);cycles=fraction=0;updateClock();dirty=true};
+$('time').oninput=()=>{run(false);cycles=0;fraction=+$('time').value/10000;updateClock();dirty=true};
+for(const id of ['offset','bloom'])$(id).oninput=refreshStats;
+$('count').oninput=()=>{setRange($('count'));$('total').value=Number($('count').value).toLocaleString('en-US')};
+$('count').onchange=()=>rebuild(false);
+document.querySelectorAll('input[type=range]').forEach(el=>el.addEventListener('input',()=>setRange(el)));
+$('capture').onclick=()=>{
+ if(building)return;
+ render(true);const surface=layer.hidden?canvas:layer;
+ let sheet=makeCanvas();sheet.width=surface.width;sheet.height=surface.height;
+ let g=sheet.getContext('2d');g.drawImage(surface,0,0);
+ let size=Math.max(13,Math.round(Math.min(sheet.width,sheet.height)/43));
+ g.font='500 '+size+'px sans-serif';g.fillStyle='#eeeefe';
+ const names=states.map(q=>symbol(q)+' (m = '+q[2]+')').join(' + ');
+ g.fillText(names+'  ·  '+$('clock').textContent,size,2*size,sheet.width-2*size);
+ g.font=Math.round(size*.75)+'px sans-serif';g.fillStyle='#becaf0';
+ if(pair){
+  const details=states.map((q,i)=>sides[i].toUpperCase()+' '+percent(weights[i])+' ∠'+phases[i]+'°').join('   ·   ');
+  g.fillText('Initial   '+details,size,3.25*size,sheet.width-2*size);
+ }
+ g.fillText($('legendTitle').textContent+(slice?'  ·  '+['XY','XZ','YZ'][plane]+'  '+$('position').value:''),size,sheet.height-size);
+ let a=document.createElement('a');a.href=sheet.toDataURL('image/png');a.download='hydrogen-'+states.map(symbol).join('-')+'.png';a.click();
+};
+new ResizeObserver(()=>{dirty=true}).observe(canvas);
+startGPU();rebuild();render();dirty=false;requestAnimationFrame(animate);
+</script>
+</body>
+</html>
